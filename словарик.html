@@ -1,0 +1,1018 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Мой Словарь</title>
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+body {
+    font-family: "Segoe UI", Arial, sans-serif;
+    color: #5c3a4a;
+    background: linear-gradient(160deg, #fff3f8 0%, #ffe4ef 55%, #fbd7e8 100%);
+    min-height: 100vh;
+    overflow-x: hidden;
+}
+
+#flowerLayer {
+    position: fixed;
+    inset: 0;
+    z-index: 0;
+    pointer-events: none;
+}
+.deco { position: absolute; }
+
+.container {
+    position: relative;
+    z-index: 1;
+    max-width: 800px;
+    margin: 0 auto;
+    padding: 30px 20px 60px;
+}
+
+.page { display: none; }
+.page.active { display: block; }
+
+.gradient-title {
+    text-align: center;
+    font-size: 2.4em;
+    margin-bottom: 24px;
+    background: linear-gradient(90deg, #e91e8c, #4f8ef7, #9c27b0, #ff7043, #e91e8c);
+    background-size: 300% auto;
+    -webkit-background-clip: text;
+    background-clip: text;
+    -webkit-text-fill-color: transparent;
+    animation: shine 4s linear infinite;
+}
+@keyframes shine {
+    to { background-position: 300% center; }
+}
+
+.highlight-title {
+    position: relative;
+    display: inline-block;
+    color: #c2507f;
+    margin: 22px 0 10px;
+    text-shadow: 0 0 12px rgba(233, 30, 140, 0.25);
+    animation: glowPulse 2.5s ease-in-out infinite;
+}
+.highlight-title::after {
+    content: "";
+    position: absolute;
+    left: 0; right: 0; bottom: -6px;
+    height: 4px;
+    border-radius: 999px;
+    background: linear-gradient(90deg, #e91e8c, #4f8ef7, #9c27b0, #e91e8c);
+    background-size: 300% auto;
+    animation: shine 3s linear infinite;
+}
+@keyframes glowPulse {
+    0%, 100% { text-shadow: 0 0 8px rgba(233, 30, 140, 0.2); }
+    50%      { text-shadow: 0 0 20px rgba(79, 142, 247, 0.35); }
+}
+
+/* Счётчик в заголовке */
+.count-badge {
+    display: inline-block;
+    min-width: 26px;
+    text-align: center;
+    background: linear-gradient(135deg, #e91e8c, #c243b5);
+    color: #fff;
+    border-radius: 999px;
+    font-size: 0.7em;
+    padding: 2px 8px;
+    margin-left: 4px;
+    vertical-align: middle;
+}
+
+.card {
+    background: rgba(255, 255, 255, 0.88);
+    padding: 28px;
+    border-radius: 20px;
+    box-shadow: 0 10px 30px rgba(217, 106, 155, 0.25);
+    border: 1px solid rgba(255, 255, 255, 0.7);
+}
+
+.card h2 { text-align: center; color: #c2507f; margin-bottom: 20px; }
+
+.form-group { margin-bottom: 14px; }
+.form-group label { display: block; margin-bottom: 5px; font-weight: 600; color: #8a4b64; }
+.form-group input {
+    width: 100%;
+    padding: 12px 16px;
+    font-size: 1em;
+    border: 2px solid #f3c1d8;
+    border-radius: 12px;
+    outline: none;
+    background: rgba(255,255,255,0.95);
+}
+.form-group input:focus { border-color: #e91e8c; }
+
+/* Поле пароля с кнопкой-цветочком */
+.password-wrap { position: relative; }
+.password-wrap input { padding-right: 52px; }
+.eye-btn {
+    position: absolute;
+    right: 8px;
+    top: 50%;
+    transform: translateY(-50%);
+    background: none;
+    border: none;
+    font-size: 1.35em;
+    cursor: pointer;
+    line-height: 1;
+    padding: 4px;
+    filter: drop-shadow(0 1px 2px rgba(217, 106, 155, 0.4));
+    transition: transform 0.2s;
+}
+.eye-btn:hover { transform: translateY(-50%) scale(1.2); }
+
+.btn {
+    padding: 12px 24px;
+    font-size: 1em;
+    font-weight: 600;
+    color: #fff;
+    background: linear-gradient(135deg, #e91e8c, #c243b5);
+    border: none;
+    border-radius: 12px;
+    cursor: pointer;
+    transition: transform 0.2s, box-shadow 0.2s;
+}
+.btn:hover { transform: translateY(-2px); box-shadow: 0 6px 16px rgba(233, 30, 140, 0.35); }
+.btn:disabled { opacity: 0.7; cursor: wait; transform: none; }
+
+.btn-ghost {
+    background: #fff;
+    color: #c2507f;
+    border: 1.5px solid #f3c1d8;
+}
+.btn-ghost:hover { background: #ffeef5; box-shadow: none; }
+
+.error-msg {
+    display: none;
+    margin-top: 12px;
+    text-align: center;
+    color: #d81b60;
+    font-weight: 600;
+}
+
+.mode-link {
+    margin-top: 16px;
+    text-align: center;
+    color: #8a4b64;
+    text-decoration: underline;
+    cursor: pointer;
+}
+.mode-link:hover { color: #e91e8c; }
+
+.reset-link {
+    display: none;
+    margin-top: 8px;
+    text-align: center;
+    color: #4f8ef7;
+    font-weight: 600;
+    text-decoration: underline;
+    cursor: pointer;
+}
+.reset-link:hover { color: #9c27b0; }
+
+.user-header { display: flex; align-items: center; gap: 14px; margin-bottom: 20px; }
+.avatar {
+    width: 52px; height: 52px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, #e91e8c, #4f8ef7);
+    color: #fff;
+    font-weight: bold;
+    font-size: 1.4em;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+/* Имя: перелив из розовых оттенков + свечение */
+.glam-name-wrap {
+    position: relative;
+    display: inline-block;
+    padding: 2px 6px;
+}
+.glam-name {
+    font-size: 1.4em;
+    font-weight: bold;
+    letter-spacing: 0.5px;
+    background: linear-gradient(90deg,
+        #ffd6e8 0%, #ff8ac2 20%, #ff4fa0 40%,
+        #ffc3dd 60%, #e91e8c 80%, #ffd6e8 100%);
+    background-size: 250% auto;
+    -webkit-background-clip: text;
+    background-clip: text;
+    -webkit-text-fill-color: transparent;
+    filter: drop-shadow(0 0 8px rgba(255, 105, 180, 0.55));
+    animation: nameShine 3s linear infinite, nameGlow 2s ease-in-out infinite alternate;
+}
+@keyframes nameShine {
+    to { background-position: 250% center; }
+}
+@keyframes nameGlow {
+    from { filter: drop-shadow(0 0 5px rgba(255, 105, 180, 0.45)); }
+    to   { filter: drop-shadow(0 0 14px rgba(255, 105, 180, 0.8)); }
+}
+
+/* Блёстки на имени */
+.sparkle {
+    position: absolute;
+    pointer-events: none;
+    line-height: 1;
+    text-shadow: 0 0 6px #ff8ac2, 0 0 12px #ffffff;
+    animation: twinkle 1.8s ease-in-out infinite;
+}
+@keyframes twinkle {
+    0%, 100% { opacity: 0; transform: scale(0.3) rotate(0deg); }
+    50%      { opacity: 1; transform: scale(1.3) rotate(40deg); }
+}
+
+.add-form { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 6px; }
+.add-form input {
+    flex: 1 1 180px;
+    padding: 12px 16px;
+    font-size: 1em;
+    border: 2px solid #f3c1d8;
+    border-radius: 12px;
+    outline: none;
+    background: rgba(255,255,255,0.95);
+}
+.add-form input:focus { border-color: #e91e8c; }
+
+.search-row {
+    display: flex;
+    gap: 10px;
+    margin: 16px 0 8px;
+}
+.search {
+    flex: 1;
+    padding: 12px 16px;
+    font-size: 1em;
+    border: 2px solid #e91e8c;
+    border-radius: 999px;
+    outline: none;
+    background: rgba(255,255,255,0.95);
+}
+.search:focus { box-shadow: 0 0 0 4px rgba(233, 30, 140, 0.12); }
+.search-btn {
+    padding: 12px 26px;
+    font-size: 1em;
+    font-weight: 600;
+    color: #fff;
+    background: linear-gradient(135deg, #4f8ef7, #9c27b0);
+    border: none;
+    border-radius: 999px;
+    cursor: pointer;
+    transition: transform 0.2s, box-shadow 0.2s;
+    white-space: nowrap;
+}
+.search-btn:hover { transform: translateY(-2px); box-shadow: 0 6px 16px rgba(79, 142, 247, 0.4); }
+
+.section-title { color: #c2507f; margin: 22px 0 10px; }
+
+.word-item {
+    background: rgba(255, 255, 255, 0.97);
+    border: 1.5px solid #f3c1d8;
+    border-radius: 14px;
+    padding: 14px 16px;
+    margin-bottom: 10px;
+}
+.word-item .w { color: #d81b60; font-weight: bold; font-size: 1.1em; }
+.word-item .m { margin-top: 4px; line-height: 1.4; }
+.word-item .row { margin-top: 10px; display: flex; gap: 8px; flex-wrap: wrap; }
+
+mark.hl {
+    background: linear-gradient(90deg, #ffd9e8, #ffe9c9);
+    color: #a3004b;
+    padding: 0 3px;
+    border-radius: 4px;
+    font-weight: bold;
+}
+
+.chip {
+    padding: 6px 14px;
+    font-size: 0.85em;
+    border-radius: 999px;
+    cursor: pointer;
+    border: 1px solid #f3c1d8;
+    background: #ffeef5;
+    color: #c2507f;
+}
+.chip:hover { background: #ffd9e8; }
+.chip.fav-active { background: linear-gradient(135deg, #e91e8c, #c243b5); color: #fff; border: none; }
+.chip.del { background: #fff; }
+
+.favorite-item {
+    background: rgba(255, 240, 246, 0.97);
+    border-left: 5px solid #e91e8c;
+    border-radius: 0 10px 10px 0;
+    padding: 10px 14px;
+    margin-bottom: 8px;
+}
+
+.empty { text-align: center; padding: 20px; opacity: 0.7; }
+
+.logout-wrap { margin-top: 24px; }
+
+/* Всплывающее окно с результатами поиска */
+.search-modal-overlay {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(90, 60, 75, 0.35);
+    z-index: 50;
+}
+.search-modal-overlay.open { display: flex; }
+
+.search-modal {
+    background: linear-gradient(180deg, #fafafa 0%, #eeeeee 100%);
+    width: min(560px, 92vw);
+    max-height: 75vh;
+    margin: auto;
+    border-radius: 18px;
+    box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+    border: 1px solid #e2e2e2;
+    padding: 22px 24px;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+}
+.search-modal h3 {
+    color: #444;
+    text-align: center;
+    margin-bottom: 6px;
+}
+.search-modal .modal-sub {
+    text-align: center;
+    color: #888;
+    font-size: 0.95em;
+    margin-bottom: 14px;
+}
+.modal-result {
+    background: #ffffff;
+    border: 1px solid #ddd;
+    border-left: 5px solid #e91e8c;
+    border-radius: 10px;
+    padding: 12px 14px;
+    margin-bottom: 10px;
+}
+.modal-result .w { color: #d81b60; font-weight: bold; font-size: 1.05em; }
+.modal-result .m { margin-top: 4px; color: #555; line-height: 1.4; }
+.modal-close {
+    margin-top: 10px;
+    align-self: center;
+    padding: 10px 34px;
+    font-size: 1em;
+    font-weight: 600;
+    color: #fff;
+    background: linear-gradient(135deg, #e91e8c, #c243b5);
+    border: none;
+    border-radius: 999px;
+    cursor: pointer;
+}
+.modal-close:hover { transform: translateY(-2px); box-shadow: 0 6px 16px rgba(233, 30, 140, 0.35); }
+</style>
+</head>
+<body>
+
+<!-- Цветок: акварельная лилия со светлыми лепестками и розовым краем -->
+<svg width="0" height="0" style="position:absolute">
+  <defs>
+    <radialGradient id="petalGrad" cx="50%" cy="90%" r="110%">
+      <stop offset="0%"  stop-color="#fdeef5"/>
+      <stop offset="45%" stop-color="#f3b7cf"/>
+      <stop offset="85%" stop-color="#d4709e"/>
+      <stop offset="100%" stop-color="#c05a8c"/>
+    </radialGradient>
+    <g id="flower">
+      <g transform="rotate(0)"><ellipse cx="0" cy="-55" rx="27" ry="57" fill="url(#petalGrad)" stroke="#b64e7e" stroke-opacity="0.6" stroke-width="2.5"/></g>
+      <g transform="rotate(72)"><ellipse cx="0" cy="-55" rx="27" ry="57" fill="url(#petalGrad)" stroke="#b64e7e" stroke-opacity="0.6" stroke-width="2.5"/></g>
+      <g transform="rotate(144)"><ellipse cx="0" cy="-55" rx="27" ry="57" fill="url(#petalGrad)" stroke="#b64e7e" stroke-opacity="0.6" stroke-width="2.5"/></g>
+      <g transform="rotate(216)"><ellipse cx="0" cy="-55" rx="27" ry="57" fill="url(#petalGrad)" stroke="#b64e7e" stroke-opacity="0.6" stroke-width="2.5"/></g>
+      <g transform="rotate(288)"><ellipse cx="0" cy="-55" rx="27" ry="57" fill="url(#petalGrad)" stroke="#b64e7e" stroke-opacity="0.6" stroke-width="2.5"/></g>
+      <g fill="#9fd3a8" opacity="0.85">
+        <ellipse cx="-10" cy="6" rx="9" ry="16" transform="rotate(-30 -10 6)"/>
+        <ellipse cx="10" cy="6" rx="9" ry="16" transform="rotate(30 10 6)"/>
+        <ellipse cx="0" cy="2" rx="8" ry="14"/>
+      </g>
+      <g stroke="#6e3b4a" stroke-width="2.6" stroke-linecap="round">
+        <line x1="0" y1="0" x2="0" y2="-18"/>
+        <line x1="0" y1="0" x2="14" y2="-11"/>
+        <line x1="0" y1="0" x2="-14" y2="-11"/>
+        <line x1="0" y1="0" x2="10" y2="-21"/>
+        <line x1="0" y1="0" x2="-10" y2="-21"/>
+      </g>
+      <g fill="#4d2230">
+        <ellipse cx="0" cy="-20" rx="3" ry="4.5"/>
+        <ellipse cx="15" cy="-12" rx="3" ry="4.5"/>
+        <ellipse cx="-15" cy="-12" rx="3" ry="4.5"/>
+        <ellipse cx="11" cy="-23" rx="3" ry="4.5"/>
+        <ellipse cx="-11" cy="-23" rx="3" ry="4.5"/>
+      </g>
+    </g>
+  </defs>
+</svg>
+
+<div id="flowerLayer"></div>
+
+<div class="container">
+
+    <!-- Страница 1: регистрация и вход -->
+    <div id="authPage" class="page active">
+        <h1 class="gradient-title">Мой Словарь</h1>
+        <div class="card">
+            <h2 class="highlight-title" id="authTitle">Регистрация</h2>
+            <div class="form-group">
+                <label>Логин</label>
+                <input type="text" id="loginInput" placeholder="Ваш логин" maxlength="30" autocomplete="off">
+            </div>
+            <div class="form-group">
+                <label>Пароль</label>
+                <div class="password-wrap">
+                    <input type="password" id="passwordInput" placeholder="Ваш пароль" maxlength="50" autocomplete="new-password">
+                    <button type="button" class="eye-btn" id="eyeBtn" onclick="togglePassword()" title="Показать пароль">🌸</button>
+                </div>
+            </div>
+            <button class="btn" id="authBtn" onclick="submitAuth()">Зарегистрироваться</button>
+            <p class="error-msg" id="authError"></p>
+            <p class="reset-link" id="resetLink" onclick="resetPassword()">Забыли пароль? Создать новый (слова сохранятся)</p>
+            <p class="mode-link" id="modeLink" onclick="switchMode()">Уже есть аккаунт? Войти</p>
+        </div>
+    </div>
+
+    <!-- Страница 2: личный кабинет -->
+    <div id="dashPage" class="page">
+        <h1 class="gradient-title">Личный кабинет</h1>
+        <div class="card">
+            <div class="user-header">
+                <div class="avatar" id="avatar">А</div>
+                <div>
+                    <div class="glam-name-wrap" id="glamNameWrap">
+                        <span class="glam-name" id="userName"></span>
+                    </div>
+                    <small style="color:#a06a80;">Ваш персональный словарь</small>
+                </div>
+            </div>
+
+            <div class="add-form">
+                <input type="text" id="wordInput" placeholder="Слово">
+                <input type="text" id="meaningInput" placeholder="Значение">
+                <button class="btn" onclick="addWord()">Добавить</button>
+            </div>
+
+            <div class="search-row">
+                <input type="text" class="search" id="searchInput" placeholder="Найти слово...">
+                <button class="search-btn" onclick="doSearch()">Найти</button>
+            </div>
+
+            <h3 class="highlight-title">Все слова <span class="count-badge" id="allCount">0</span></h3>
+            <div id="wordsList"></div>
+
+            <h3 class="highlight-title">Избранное <span class="count-badge" id="favCount">0</span></h3>
+            <div id="favList"></div>
+
+            <div class="logout-wrap">
+                <button class="btn btn-ghost" onclick="logout()">Выйти из кабинета</button>
+            </div>
+        </div>
+    </div>
+
+</div>
+
+<!-- Всплывающее окно с результатами поиска -->
+<div class="search-modal-overlay" id="searchOverlay" onclick="closeSearchModal(event)">
+    <div class="search-modal" onclick="event.stopPropagation()">
+        <h3>Результаты поиска</h3>
+        <div class="modal-sub" id="searchSub"></div>
+        <div id="modalResults"></div>
+        <button class="modal-close" onclick="closeSearchModal()">Закрыть</button>
+    </div>
+</div>
+
+<script>
+/* ---------- Хранилище пользователей ---------- */
+function getUsers() {
+    try {
+        var raw = localStorage.getItem("dictUsers");
+        return raw ? JSON.parse(raw) : {};
+    } catch (e) {
+        return {};
+    }
+}
+function saveUsers(users) {
+    try {
+        localStorage.setItem("dictUsers", JSON.stringify(users));
+        return true;
+    } catch (e) {
+        return false;
+    }
+}
+
+var currentUser = null;
+var mode = "register";
+
+/* ---------- Перенос старых аккаунтов из ранних версий сайта ---------- */
+function migrateLegacyAccounts() {
+    var users = getUsers();
+    var changed = false;
+    for (var i = 0; i < localStorage.length; i++) {
+        var key = localStorage.key(i);
+        if (key && key.indexOf("user_") === 0 && key !== "dictUsers") {
+            var login = key.slice(5);
+            if (login && !users[login]) {
+                try {
+                    var acc = JSON.parse(localStorage.getItem(key));
+                    if (acc && typeof acc === "object") {
+                        users[login] = {
+                            password: acc.password,
+                            passHash: acc.passHash,
+                            words: acc.words || []
+                        };
+                        changed = true;
+                    }
+                } catch (e) { /* пропускаем битые записи */ }
+            }
+        }
+    }
+    if (changed) { saveUsers(users); }
+}
+
+/* ---------- Безопасное хеширование пароля ---------- */
+function hashPassword(pass) {
+    if (window.crypto && window.crypto.subtle && window.crypto.subtle.digest) {
+        var data = new TextEncoder().encode("moi-slovar-salt-2026::" + pass);
+        return window.crypto.subtle.digest("SHA-256", data).then(function (buf) {
+            var bytes = new Uint8Array(buf);
+            var hex = "";
+            for (var i = 0; i < bytes.length; i++) {
+                hex += ("0" + bytes[i].toString(16)).slice(-2);
+            }
+            return hex;
+        });
+    }
+    var h1 = 5381, h2 = 52711;
+    var str = "moi-slovar-salt-2026::" + pass;
+    for (var i = 0; i < str.length; i++) {
+        var c = str.charCodeAt(i);
+        h1 = ((h1 * 33) ^ c) >>> 0;
+        h2 = ((h2 * 31) + c) >>> 0;
+    }
+    return Promise.resolve(h1.toString(16) + h2.toString(16) + str.length.toString(16));
+}
+
+/* ---------- Кнопка-цветочек: показать/скрыть пароль ---------- */
+function togglePassword() {
+    var inp = document.getElementById("passwordInput");
+    var btn = document.getElementById("eyeBtn");
+    if (inp.type === "password") {
+        inp.type = "text";
+        btn.textContent = "🌷";
+        btn.title = "Скрыть пароль";
+    } else {
+        inp.type = "password";
+        btn.textContent = "🌸";
+        btn.title = "Показать пароль";
+    }
+}
+
+/* ---------- Переключение страниц ---------- */
+function showAuth() {
+    document.getElementById("authPage").classList.add("active");
+    document.getElementById("dashPage").classList.remove("active");
+}
+function showDash() {
+    document.getElementById("authPage").classList.remove("active");
+    document.getElementById("dashPage").classList.add("active");
+}
+
+/* ---------- Регистрация и вход ---------- */
+function switchMode() {
+    mode = (mode === "register") ? "login" : "register";
+    document.getElementById("authTitle").textContent =
+        mode === "register" ? "Регистрация" : "Вход";
+    document.getElementById("authBtn").textContent =
+        mode === "register" ? "Зарегистрироваться" : "Войти";
+    document.getElementById("modeLink").textContent =
+        mode === "register" ? "Уже есть аккаунт? Войти" : "Нет аккаунта? Зарегистрироваться";
+    hideError();
+}
+
+function showError(text) {
+    var el = document.getElementById("authError");
+    el.textContent = text;
+    el.style.display = "block";
+}
+function hideError() {
+    document.getElementById("authError").style.display = "none";
+    document.getElementById("resetLink").style.display = "none";
+}
+
+function submitAuth() {
+    var login = document.getElementById("loginInput").value.trim();
+    var pass  = document.getElementById("passwordInput").value;
+    var btn   = document.getElementById("authBtn");
+
+    if (!login || !pass) { showError("Заполните логин и пароль."); return; }
+    if (login.length < 2) { showError("Логин должен быть не короче 2 символов."); return; }
+    if (pass.length < 3) { showError("Пароль должен быть не короче 3 символов."); return; }
+
+    btn.disabled = true;
+
+    hashPassword(pass).then(function (passHash) {
+        var users = getUsers();
+
+        if (mode === "register") {
+            if (users[login]) {
+                showError("Такой логин уже занят. Придумайте другой.");
+                btn.disabled = false;
+                return;
+            }
+            users[login] = { passHash: passHash, words: [] };
+            if (!saveUsers(users)) {
+                showError("Не удалось сохранить данные. Проверьте настройки браузера.");
+                btn.disabled = false;
+                return;
+            }
+            btn.disabled = false;
+            enter(login);
+        } else {
+            if (!users[login]) {
+                showError("Пользователь не найден. Зарегистрируйтесь.");
+                btn.disabled = false;
+                return;
+            }
+            var acc = users[login];
+
+            /* Старый аккаунт: пароль хранился открытым текстом.
+               Если пароль верный — переводим аккаунт на безопасное хранение. */
+            if (!acc.passHash && acc.password !== undefined) {
+                if (acc.password === pass) {
+                    acc.passHash = passHash;
+                    delete acc.password;
+                    saveUsers(users);
+                    btn.disabled = false;
+                    enter(login);
+                } else {
+                    showError("Неверный пароль.");
+                    showResetLink();
+                    btn.disabled = false;
+                }
+                return;
+            }
+
+            /* Новый аккаунт: сравниваем отпечатки */
+            if (acc.passHash !== passHash) {
+                showError("Неверный пароль.");
+                showResetLink();
+                btn.disabled = false;
+                return;
+            }
+            btn.disabled = false;
+            enter(login);
+        }
+    });
+}
+
+/* ---------- Восстановление доступа: новый пароль для того же логина ---------- */
+function showResetLink() {
+    document.getElementById("resetLink").style.display = "block";
+}
+
+function resetPassword() {
+    var login = document.getElementById("loginInput").value.trim();
+    if (!login) { showError("Сначала введите логин."); return; }
+    var users = getUsers();
+    if (!users[login]) {
+        showError("Пользователь не найден. Зарегистрируйтесь.");
+        return;
+    }
+    var p1 = prompt("Придумайте новый пароль (минимум 3 символа). Все ваши слова сохранятся:");
+    if (p1 === null) { return; }
+    p1 = p1.trim();
+    if (p1.length < 3) { showError("Пароль должен быть не короче 3 символов."); return; }
+
+    hashPassword(p1).then(function (h) {
+        var users2 = getUsers();
+        var acc = users2[login];
+        acc.passHash = h;
+        delete acc.password;
+        saveUsers(users2);
+        hideError();
+        enter(login);
+    });
+}
+
+/* Вход по нажатию Enter */
+document.getElementById("passwordInput").addEventListener("keydown", function (e) {
+    if (e.key === "Enter") { submitAuth(); }
+});
+document.getElementById("loginInput").addEventListener("keydown", function (e) {
+    if (e.key === "Enter") { submitAuth(); }
+});
+
+function enter(login) {
+    currentUser = login;
+    localStorage.setItem("dictSession", login);
+    openDashboard();
+}
+
+function logout() {
+    currentUser = null;
+    localStorage.removeItem("dictSession");
+    document.getElementById("loginInput").value = "";
+    document.getElementById("passwordInput").value = "";
+    hideError();
+    showAuth();
+}
+
+/* ---------- Кабинет ---------- */
+function myData() {
+    if (!currentUser) return null;
+    var users = getUsers();
+    return users[currentUser] || null;
+}
+
+function openDashboard() {
+    document.getElementById("userName").textContent = currentUser;
+    document.getElementById("avatar").textContent = currentUser.charAt(0).toUpperCase();
+    document.getElementById("searchInput").value = "";
+    renderWords();
+    showDash();
+}
+
+function addWord() {
+    var w = document.getElementById("wordInput").value.trim();
+    var m = document.getElementById("meaningInput").value.trim();
+    if (!w || !m) { alert("Заполните слово и значение."); return; }
+
+    var users = getUsers();
+    users[currentUser].words.unshift({ word: w, meaning: m, fav: false });
+    saveUsers(users);
+
+    document.getElementById("wordInput").value = "";
+    document.getElementById("meaningInput").value = "";
+    renderWords();
+}
+
+function toggleFav(i) {
+    var users = getUsers();
+    var item = users[currentUser].words[i];
+    if (!item) return;
+    item.fav = !item.fav;
+    saveUsers(users);
+    renderWords();
+}
+
+function delWord(i) {
+    if (!confirm("Удалить это слово?")) return;
+    var users = getUsers();
+    users[currentUser].words.splice(i, 1);
+    saveUsers(users);
+    renderWords();
+}
+
+/* ---------- Подсветка найденного ---------- */
+function escapeHtml(text) {
+    var div = document.createElement("div");
+    div.textContent = text;
+    return div.innerHTML;
+}
+
+function highlight(text, q) {
+    if (!q) return escapeHtml(text);
+    var lower = text.toLowerCase();
+    var pos = 0;
+    var idx = lower.indexOf(q);
+    if (idx === -1) return escapeHtml(text);
+    var out = "";
+    while (idx !== -1) {
+        out += escapeHtml(text.slice(pos, idx)) +
+               "<mark class='hl'>" + escapeHtml(text.slice(idx, idx + q.length)) + "</mark>";
+        pos = idx + q.length;
+        idx = lower.indexOf(q, pos);
+    }
+    out += escapeHtml(text.slice(pos));
+    return out;
+}
+
+/* ---------- Поиск с окном результата ---------- */
+function doSearch() {
+    if (!currentUser) return;
+    var data = myData();
+    var q = document.getElementById("searchInput").value.trim().toLowerCase();
+
+    var modalEl = document.getElementById("modalResults");
+    var subEl = document.getElementById("searchSub");
+    modalEl.innerHTML = "";
+
+    var found = [];
+    data.words.forEach(function (item) {
+        var wordL = (item.word || "").toLowerCase();
+        var meanL = (item.meaning || "").toLowerCase();
+        if (!q || wordL.indexOf(q) !== -1 || meanL.indexOf(q) !== -1) {
+            found.push(item);
+        }
+    });
+
+    if (q) {
+        subEl.textContent = found.length > 0
+            ? "Найдено слов: " + found.length + " по запросу «" + q + "»"
+            : "По запросу «" + q + "» ничего не найдено";
+    } else {
+        subEl.textContent = "Показаны все слова: " + found.length;
+    }
+
+    if (found.length === 0) {
+        var p = document.createElement("p");
+        p.style.cssText = "text-align:center; color:#888; padding: 14px 0;";
+        p.textContent = "Попробуйте другой запрос.";
+        modalEl.appendChild(p);
+    } else {
+        found.forEach(function (item) {
+            var div = document.createElement("div");
+            div.className = "modal-result";
+            div.innerHTML =
+                "<div class='w'>" + highlight(item.word, q) + "</div>" +
+                "<div class='m'>" + highlight(item.meaning, q) + "</div>";
+            modalEl.appendChild(div);
+        });
+    }
+
+    document.getElementById("searchOverlay").classList.add("open");
+}
+
+function closeSearchModal(e) {
+    if (e && e.target !== e.currentTarget) return;
+    document.getElementById("searchOverlay").classList.remove("open");
+}
+
+document.getElementById("searchInput").addEventListener("keydown", function (e) {
+    if (e.key === "Enter") { doSearch(); }
+});
+document.addEventListener("keydown", function (e) {
+    if (e.key === "Escape") {
+        document.getElementById("searchOverlay").classList.remove("open");
+    }
+});
+
+/* ---------- Отрисовка списка слов и счётчиков ---------- */
+function renderWords() {
+    var data = myData();
+    if (!data) return;
+
+    var words = data.words;
+
+    /* Счётчики: всего слов и сколько в избранном */
+    document.getElementById("allCount").textContent = words.length;
+    document.getElementById("favCount").textContent =
+        words.filter(function (w) { return w.fav; }).length;
+
+    var listEl = document.getElementById("wordsList");
+    var favEl  = document.getElementById("favList");
+    listEl.innerHTML = "";
+    favEl.innerHTML = "";
+
+    if (words.length === 0) {
+        var p = document.createElement("p");
+        p.className = "empty";
+        p.textContent = "Слов пока нет — добавьте первое!";
+        listEl.appendChild(p);
+    } else {
+        words.forEach(function (item, i) {
+            var div = document.createElement("div");
+            div.className = "word-item";
+
+            var w = document.createElement("div");
+            w.className = "w";
+            w.textContent = item.word;
+
+            var m = document.createElement("div");
+            m.className = "m";
+            m.textContent = item.meaning;
+
+            var row = document.createElement("div");
+            row.className = "row";
+
+            var fav = document.createElement("button");
+            fav.className = "chip" + (item.fav ? " fav-active" : "");
+            fav.textContent = item.fav ? "В избранном" : "В избранное";
+            fav.onclick = function () { toggleFav(i); };
+
+            var del = document.createElement("button");
+            del.className = "chip del";
+            del.textContent = "Удалить";
+            del.onclick = function () { delWord(i); };
+
+            row.appendChild(fav);
+            row.appendChild(del);
+            div.appendChild(w);
+            div.appendChild(m);
+            div.appendChild(row);
+            listEl.appendChild(div);
+        });
+    }
+
+    if (favEl.children.length === 0) {
+        var p2 = document.createElement("p");
+        p2.className = "empty";
+        p2.textContent = "Пока нет избранных слов.";
+        favEl.appendChild(p2);
+    }
+}
+
+/* ---------- Блёстки на имени ---------- */
+(function addSparkles() {
+    var wrap = document.getElementById("glamNameWrap");
+    var chars = ["✦", "✧", "✶", "✷", "❉"];
+    var colors = ["#ffffff", "#ffd6e8", "#f3f3f3", "#ffb3d1"];
+    for (var i = 0; i < 9; i++) {
+        var s = document.createElement("span");
+        s.className = "sparkle";
+        s.textContent = chars[Math.floor(Math.random() * chars.length)];
+        s.style.color = colors[Math.floor(Math.random() * colors.length)];
+        s.style.left = (Math.random() * 96) + "%";
+        s.style.top = (Math.random() * 70 - 15) + "%";
+        s.style.fontSize = (9 + Math.random() * 10) + "px";
+        s.style.animationDelay = (Math.random() * 2) + "s";
+        s.style.animationDuration = (1.4 + Math.random() * 1.6) + "s";
+        wrap.appendChild(s);
+    }
+})();
+
+/* ---------- Фоновые цветы: много лилий ---------- */
+(function plantFlowers() {
+    var layer = document.getElementById("flowerLayer");
+    var spots = [
+        { t: "-2%",  l: "-2%",  s: 170, r: 20,   o: 0.85 },
+        { t: "2%",   l: "78%",  s: 150, r: -35,  o: 0.8  },
+        { t: "8%",   l: "30%",  s: 100, r: 80,   o: 0.55 },
+        { t: "6%",   l: "52%",  s: 90,  r: -60,  o: 0.5  },
+        { t: "12%",  l: "88%",  s: 120, r: -12,  o: 0.7  },
+        { t: "14%",  l: "8%",   s: 95,  r: 130,  o: 0.55 },
+        { t: "20%",  l: "-4%",  s: 140, r: 55,   o: 0.75 },
+        { t: "22%",  l: "68%",  s: 105, r: -75,  o: 0.5  },
+        { t: "28%",  l: "38%",  s: 85,  r: 40,   o: 0.45 },
+        { t: "30%",  l: "56%",  s: 110, r: -70,  o: 0.55 },
+        { t: "34%",  l: "22%",  s: 90,  r: 100,  o: 0.5  },
+        { t: "38%",  l: "92%",  s: 125, r: -30,  o: 0.6  },
+        { t: "40%",  l: "18%",  s: 90,  r: 140,  o: 0.45 },
+        { t: "44%",  l: "84%",  s: 130, r: -22,  o: 0.65 },
+        { t: "46%",  l: "-3%",  s: 120, r: 100,  o: 0.65 },
+        { t: "48%",  l: "46%",  s: 85,  r: -15,  o: 0.4  },
+        { t: "52%",  l: "4%",   s: 95,  r: 60,   o: 0.5  },
+        { t: "54%",  l: "30%",  s: 100, r: -110, o: 0.5  },
+        { t: "56%",  l: "66%",  s: 160, r: 30,   o: 0.7  },
+        { t: "60%",  l: "90%",  s: 110, r: 75,   o: 0.55 },
+        { t: "62%",  l: "-5%",  s: 130, r: -45,  o: 0.6  },
+        { t: "66%",  l: "34%",  s: 95,  r: -110, o: 0.5  },
+        { t: "68%",  l: "12%",  s: 105, r: 25,   o: 0.5  },
+        { t: "70%",  l: "52%",  s: 90,  r: -80,  o: 0.45 },
+        { t: "72%",  l: "-6%",  s: 190, r: -55,  o: 0.8  },
+        { t: "74%",  l: "74%",  s: 140, r: 45,   o: 0.65 },
+        { t: "78%",  l: "24%",  s: 100, r: -20,  o: 0.55 },
+        { t: "80%",  l: "44%",  s: 95,  r: 110,  o: 0.5  },
+        { t: "82%",  l: "94%",  s: 115, r: -65,  o: 0.6  },
+        { t: "84%",  l: "12%",  s: 130, r: 20,   o: 0.6  },
+        { t: "88%",  l: "50%",  s: 110, r: -90,  o: 0.55 },
+        { t: "90%",  l: "86%",  s: 100, r: 35,   o: 0.55 },
+        { t: "92%",  l: "-2%",  s: 100, r: 15,   o: 0.55 },
+        { t: "94%",  l: "68%",  s: 120, r: 60,   o: 0.6  },
+        { t: "-4%",  l: "44%",  s: 105, r: -90,  o: 0.55 },
+        { t: "-6%",  l: "64%",  s: 95,  r: 30,   o: 0.5  },
+        { t: "-3%",  l: "16%",  s: 90,  r: -40,  o: 0.5  },
+        { t: "36%",  l: "72%",  s: 90,  r: 150,  o: 0.45 }
+    ];
+    spots.forEach(function (p) {
+        var svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+        svg.setAttribute("class", "deco");
+        svg.setAttribute("width", p.s);
+        svg.setAttribute("height", p.s);
+        svg.setAttribute("viewBox", "-120 -120 240 240");
+        svg.style.top = p.t;
+        svg.style.left = p.l;
+        svg.style.transform = "rotate(" + p.r + "deg)";
+        svg.style.opacity = p.o;
+        var use = document.createElementNS("http://www.w3.org/2000/svg", "use");
+        use.setAttribute("href", "#flower");
+        svg.appendChild(use);
+        layer.appendChild(svg);
+    });
+})();
+
+/* ---------- Запуск: перенос старых аккаунтов + автовход ---------- */
+(function start() {
+    migrateLegacyAccounts();
+    var session = localStorage.getItem("dictSession");
+    if (session && getUsers()[session]) {
+        currentUser = session;
+        openDashboard();
+    }
+})();
+</script>
+
+</body>
+</html>
